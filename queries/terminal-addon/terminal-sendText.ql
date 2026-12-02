@@ -1,6 +1,7 @@
 /**
- * @name vs code terminal sendText
- * @description lists every value sent to a vs Code integrated terminal
+ * @name vs code terminal and task commands
+ * @description lists every value VS Code runs as a shell command
+ *              (terminal sendText, ShellExecution, ProcessExecution, createTerminal shell)
  * @kind problem
  * @problem.severity recommendation
  * @id js/untrustide/terminal-sendtext
@@ -9,5 +10,5 @@
 import javascript
 import VSCodeTerminal
 
-from TerminalSendTextSink sink
-select sink, "text sent to VS Code terminal"
+from VSCodeShellSink sink
+select sink, "value run as a shell command by VS Code (" + sink.getKind() + ")"

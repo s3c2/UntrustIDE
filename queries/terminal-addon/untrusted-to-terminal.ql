@@ -1,8 +1,9 @@
 /**
  * @name untrusted data to VS Code terminal
- * @description data form workspace file, network res, 
- *              web request, or workspace settings reaching the terminal.sendText() 
- *              and running as shell command
+ * @description data from a workspace file, network response,
+ *              web request, or workspace setting reaching a VS Code
+ *              terminal or task (sendText, ShellExecution, ProcessExecution,
+ *              createTerminal shellPath/shellArgs) and running as a shell command
  * @kind path-problem
  * @problem.severity error
  * @id js/untrustide/untrusted-to-terminal
@@ -11,12 +12,13 @@
 import javascript
 import DataFlow::PathGraph
 import VSCodeTerminal
+import UntrustedSources
 
 // source is untrusted input, and kind is where its from
 predicate untrustedSource(DataFlow::Node source, string kind) {
   // untrusted sources
-  exists(FileSystemReadAccess r | source = r.getADataNode()) and kind = "file read" or
-  exists(ClientRequest r | source = r.getAResponseDataNode()) and kind = "network response" or
+  exists(UntrustedFileRead r | source = r.getADataNode()) and kind = "file read" or
+  exists(UntrustedClientRequest r | source = r.getAResponseDataNode()) and kind = "network response" or
   exists(Http::RouteHandler rh | source = rh.getARequestNode()) and kind = "web server request" or
 
   // workspace file .vscode/settings.json is controlled by the extension
@@ -42,7 +44,7 @@ class UntrustedToTerminal extends TaintTracking::Configuration {
   }
   
   override predicate isSink(DataFlow::Node sink) { 
-    sink instanceof TerminalSendTextSink 
+    sink instanceof VSCodeShellSink 
   }
 }
 
@@ -51,4 +53,6 @@ from UntrustedToTerminal cfg, DataFlow::PathNode source, DataFlow::PathNode sink
 where
   cfg.hasFlowPath(source, sink) and
   untrustedSource(source.getNode(), kind)
-select sink.getNode(), source, sink, "Terminal command depends on a $@.", source.getNode(), kind
+select sink.getNode(), source, sink,
+  "Shell command (" + sink.getNode().(VSCodeShellSink).getKind() + ") depends on a $@.",
+  source.getNode(), kind
